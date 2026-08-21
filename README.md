@@ -1,2 +1,1 @@
-# inkwire-tutorial-board
-Live production board for the Inkwire feature tutorial series
+Inkwire tutorial series production board. Live at https://aatash.github.io/inkwire-tutorial-board/

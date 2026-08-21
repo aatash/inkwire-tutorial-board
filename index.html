@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inkwire tutorial series — production board</title>
+<style>
+  :root {
+    --bg: #111214;
+    --panel: #1a1b1e;
+    --line: #2a2b30;
+    --text: #ececec;
+    --muted: #9a9ba1;
+    --dim: #6d6e75;
+    --accent: #6ea8ff;
+    --ok: #6fbf73;
+    --warn: #d4a017;
+    --a: #6ea8ff;
+    --b: #b48cff;
+    --c: #e08a4a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+  .stats { display: flex; gap: 28px; margin: 0 0 16px; flex-wrap: wrap; }
+  .stat strong { display: block; font-size: 28px; font-weight: 600; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .bar { height: 8px; background: #2a2b30; border-radius: 99px; overflow: hidden; display: flex; margin: 0 0 18px; }
+  .bar i { display: block; height: 100%; }
+  .bar .a { background: var(--a); width: 33.3%; }
+  .bar .b { background: var(--b); width: 54.2%; }
+  .bar .c { background: #2f3036; width: 12.5%; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
+  button.pill {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit;
+  }
+  button.pill.on { background: #2a3344; border-color: #3d4d6a; color: #fff; }
+  .layout { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 22px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--dim); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr.row { cursor: pointer; }
+  tr.row:hover { background: #1f2024; }
+  tr.row.sel { background: #232833; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .ok { background: var(--ok); }
+  .warn { background: var(--warn); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); }
+  h2 { font-size: 18px; margin: 0 0 4px; font-weight: 600; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); margin: 16px 0 6px; font-weight: 600; }
+  ul { margin: 0; padding: 0 0 0 18px; color: var(--text); }
+  li { margin: 0 0 4px; }
+  .vo { white-space: pre-wrap; }
+  .notes { color: var(--muted); font-size: 13px; }
+  .links { margin-top: 14px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Inkwire tutorial series</h1>
+  <p class="lede">24 feature how-tos · 60–90s · screen + voiceover · teachers first. Click a row to read the script.</p>
+  <div class="stats">
+    <div class="stat"><strong id="nDraft">21</strong><span>Scripts drafted</span></div>
+    <div class="stat"><strong id="nLeft">3</strong><span>Still to write</span></div>
+    <div class="stat"><strong>0</strong><span>Shot</span></div>
+    <div class="stat"><strong>24</strong><span>Locked slate</span></div>
+  </div>
+  <div class="bar" title="A 8 drafted · B 13 drafted · C 3 remaining"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+  <div class="filters" id="filters"></div>
+  <div class="layout">
+    <div>
+      <table>
+        <thead><tr><th>#</th><th>Video</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="panel" id="detail"></div>
+  </div>
+  <p class="links">
+    <a href="https://docs.google.com/document/d/1Bls-fWMNCpuf-fHUJeSrlm2fnwSJDd1HsugcTTq7La8/edit">Locked slate</a>
+    · <a href="https://docs.google.com/document/d/1q-eZjF35Y3T8HsNFbqSjZoQYUOjy7M8s9NKgDWY6VTU/edit">Series A scripts</a>
+    · <a href="https://docs.google.com/document/d/1XiJW_qF0dxmbDapATbnLDD9Q9kQ23ajSiTRtSQoioa4/edit">Series B scripts</a>
+  </p>
+</div>
+<script>
+const A = "https://docs.google.com/document/d/1q-eZjF35Y3T8HsNFbqSjZoQYUOjy7M8s9NKgDWY6VTU/edit";
+const B = "https://docs.google.com/document/d/1XiJW_qF0dxmbDapATbnLDD9Q9kQ23ajSiTRtSQoioa4/edit";
+const V = [
+  {id:"01",s:"A",title:"Getting logged in",t:"70s",aud:"New educator, first day",out:"Sign in with school email, join org, land in Design.",st:"drafted",doc:A,on:["Browser on inkwire.co","Sign in / sign up — school-email path","New user: Educator + I have a Join Code","DEMO join code only. Land in Design","Hold Design home 2s — New Design visible"],vo:"You're going to design from your school email, not a personal one. Go to inkwire.co and sign in. If this is your first time, sign up as an Educator and enter the join code your school or coach gave you. That code drops you into your organization so your designs are shared, not stranded. You should land in Design. Next, we'll start a project from an idea — not a blank page.",notes:"Blur school names and live codes. Cut password keystrokes."},
+  {id:"02",s:"A",title:"Create a new design",t:"75s",aud:"Teacher with a rough idea",out:"Start a design from topic, grade, and length.",st:"drafted",doc:A,on:["Design home → New Design","Creek project: 8th grade science, 4 weeks, water-quality test","Add grade / subject / length if separate","Submit. Hold the three-elements screen."],vo:"Start from the idea you already have — topic, grade, and how long you have. I'm using an 8th-grade science project: students test creek water and present to the water district. Four weeks. You don't need a full unit written. Inkwire just needs enough to plan against. Hit create. Next we'll fill the three required pieces so it can generate a full project."},
+  {id:"03",s:"A",title:"Fill out 3 elements and generate",t:"85s",aud:"Teacher on required fields",out:"Complete the three fields and generate a 1-pager + plan.",st:"drafted",doc:A,on:["Three required planning fields (VERIFY live labels)","Short spoken-aloud text in each","Generate","Cut to 1-pager arriving. Hold 3s."],vo:"These three fields are what the AI actually plans from. Skip them and you get mush. Driving question: How can we tell whether our creek is safe, and who needs to hear it? Product: a public brief and a short presentation to the water district. Learners: 8th-grade science, mixed readers, four weeks. Generate. You should get a one-pager and a plan — not a lesson you have to accept.",notes:"VERIFY the three field names before lock."},
+  {id:"04",s:"A",title:"Plan, 1-pager, refine and regenerate",t:"90s",aud:"Teacher with a generated plan",out:"Keep what works; regenerate one weak activity.",st:"drafted",doc:A,on:["1-pager: title, driving question, product, timeline","Point at a weak week-1 activity","Regenerate that piece only","Constraint: week 1 is a site visit, not a lecture"],vo:"Read the one-pager first. If the driving question and product are right, the plan is worth editing. This week-one activity is a lecture. We don't want that. Regenerate just this piece: week one should be a site visit and water sampling. Keep what works. Rebuild what doesn't. You are the designer. The AI is the assistant."},
+  {id:"05",s:"A",title:"Explore and remix a project",t:"80s",aud:"Teacher who does not want a blank page",out:"Remix an org or Explore design instead of starting over.",st:"drafted",doc:A,on:["Organization designs","Explore page","Open one related design — not a live school's private work","Remix / copy. Land in the remixed design."],vo:"You don't have to start from your own idea every time. Your organization library is work your colleagues already designed. Explore is the wider community. Open one that is close. Remix it. That copy is yours — change the context, keep the bones."},
+  {id:"06",s:"A",title:"Edit activity breakdowns",t:"85s",aud:"Teacher making the plan teachable",out:"Add a real resource and fix one deliverable.",st:"drafted",doc:A,on:["Open week-1 site-visit activity","Breakdown labels as they appear live","Add one real resource link","Tweak the deliverable to match the creek brief"],vo:"Open the activity you care about. The breakdown is where the plan becomes teachable. Add the resource you would actually hand students — a link, a doc, a local contact. Adjust the deliverable so it matches your product, not a generic lab report."},
+  {id:"07",s:"A",title:"Export to Google Docs",t:"65s",aud:"Teacher sharing outside Inkwire",out:"Export the plan to an editable Doc.",st:"drafted",doc:A,on:["Export / Google Docs","Doc opens: title, 1-pager, plan","Point at share in Docs. Do not share to a real school."],vo:"When someone needs the plan outside Inkwire — a coach, a team drive, a print packet — export to Google Docs. One click. You get an editable doc you can share like any other unit plan. The live design stays in Inkwire. This is the takeaway copy."},
+  {id:"08",s:"A",title:"Export a design into a Space",t:"90s",aud:"Teacher moving from plan to student work",out:"Turn the design into a student-facing Space.",st:"drafted",doc:A,on:["Same creek design → Export to Space","Mapping if shown: phases → sections, activities → topics","Land in the Space. Pan sections + first topics","Open one topic. Do not invite students."],vo:"The design is the plan. A Space is where students do the work. Export the design. Phases become sections. Activities become topics — the tasks students will post to. You now have a student-facing project without rebuilding it by hand. Series B starts here.",notes:"If a Community is required, use Staff Practice."},
+  {id:"09",s:"B",title:"The hierarchy",t:"80s",aud:"Teacher new to Portfolios",out:"Map org → community → space → section → topic.",st:"drafted",doc:B,on:["Start in the creek Space. Walk up: Topic → Section → Space → Community → Organization","Hover each level as you name it","Click back into the creek Space"],vo:"The plan you designed is now a Space. Before you invite anyone, learn the map — or you'll build in the wrong place. A topic is one task. Topics live in a section. Sections live in a Space — that's the project. The Space lives in a Community — the class. The Community lives in your Organization — the school or district."},
+  {id:"10",s:"B",title:"Communities",t:"75s",aud:"Teacher setting up a class",out:"Create a Community as the class container.",st:"drafted",doc:B,on:["Create Community — Staff Practice (demo)","Land inside the empty community","Point at Create Space without clicking"],vo:"A Community is the class container. Students join the community. The project lives inside it. Create a community. Name it so a substitute could find it — Staff Practice, or Period 3 Science. You're not building the unit yet. You're hanging the room the unit will live in."},
+  {id:"11",s:"B",title:"Spaces",t:"80s",aud:"Teacher opening the working classroom",out:"Create a Space where learning is documented as it happens.",st:"drafted",doc:B,on:["Create Space: Creek Water Quality — 8th Grade","Or open the Space exported in video 08","Hold on the Space as a living classroom"],vo:"A Space is where learning gets documented as it happens — collaboration, feedback, assessment. Not a folder you fill at the end. Create the Space for the creek project. This is the unit students will live in for four weeks."},
+  {id:"12",s:"B",title:"Topics",t:"90s",aud:"Teacher writing the first student task",out:"Create a Topic with prompt, due date, entry types, and privacy.",st:"drafted",doc:B,on:["New Topic: Week 1 — Site visit and water sampling","Prompt, due date, entry types","Privacy: Personal vs Shared","Save. Do not demo Hot Topics."],vo:"A topic is the task students actually touch. One prompt. One due date. Clear about what they can post. Week one: site visit and water sampling. Prompt them to post a photo of the site and a two-sentence observation. Set the due date. Choose the entry types you'll accept."},
+  {id:"13",s:"B",title:"Invite members and designer access",t:"85s",aud:"Teacher co-building with a colleague",out:"Invite people and grant Designer so staff can co-build.",st:"drafted",doc:B,on:["Invite a demo staff email — no real student emails","Grant Designer on the creek Space","Do not display a student join code"],vo:"People join the Community. Designer access is extra — that's who can co-build the Space with you. Invite a colleague to Staff Practice as staff. Then open the creek Space and give them Designer so they can add topics, not just watch."},
+  {id:"14",s:"B",title:"Groups",t:"75s",aud:"Teacher with multiple periods",out:"Group students in one Space instead of duplicating it.",st:"drafted",doc:B,on:["Groups in the Space","Create Period 3 and Period 5","Do not duplicate the Space"],vo:"You don't copy the whole Space for every period. You group students inside this one. Open Groups. Make Period 3 and Period 5. Same creek topics. Same due dates. Different rosters."},
+  {id:"15",s:"B",title:"Badges",t:"80s",aud:"Teacher capturing growth",out:"Attach a badge to a Topic and award it on approved evidence.",st:"drafted",doc:B,on:["Open the site-visit Topic","Attach a demo badge (Field Scientist — Sampling)","Hover Award only on demo evidence"],vo:"A badge is a signal you attach to a topic — not a sticker you invent at the end of the year. Open the site-visit topic. Attach a badge for sampling. When you approve the evidence, you award it."},
+  {id:"16",s:"B",title:"Binder",t:"80s",aud:"Teacher showing the archive",out:"Show the Binder as the automatic raw archive of every post.",st:"drafted",doc:B,on:["Open a demo student's Binder","Show posts arriving from Spaces automatically","Filter if available: year / competency"],vo:"The Binder is the raw archive. Anything posted in a topic lands here — you don't file it by hand. Open a learner's binder. The site-visit photo is already there because they posted it in the Space. This is the warehouse. Next we curate."},
+  {id:"17",s:"B",title:"Portfolios",t:"85s",aud:"Teacher preparing a defense",out:"Curate Binder work into a portfolio story.",st:"drafted",doc:B,on:["New Portfolio: Creek defense — water district","Add 2–4 pieces from the Binder","Caption. Do not share yet."],vo:"A Portfolio is curated. You pick from the Binder to tell one story to one audience. This one is the creek defense for the water district. Not every lab note — the site visit, the data, the brief."},
+  {id:"18",s:"B",title:"Rubrics, scoring, and competency tags",t:"90s",aud:"Teacher aligning evidence to the portrait",out:"Tag evidence to standards or Portrait competencies and score it.",st:"drafted",doc:B,on:["Open a demo entry","Tag 1–2 competencies / standards","Score one rubric criterion"],vo:"Tags tell you what the work is evidence of. The score tells you how far along it is. Open the site-visit post. Tag it — a science practice, or a Portrait competency your organization already set. Then score it on the rubric."},
+  {id:"19",s:"B",title:"Space library and copy",t:"80s",aud:"Teacher reusing a strong Space",out:"Copy a Space from the library instead of rebuilding.",st:"drafted",doc:B,on:["Space library","Copy the creek Space","Land in the copy. Do not start editing."],vo:"You already built this. Don't rebuild it. Open the Space Library. Find the creek Space. Copy it. One copy for another period, or next year's class."},
+  {id:"20",s:"B",title:"Share a portfolio / showcases",t:"85s",aud:"Teacher getting work in front of a real audience",out:"Publish a showcase page and copy the share link.",st:"drafted",doc:B,on:["Open the creek-defense portfolio","Share / showcase / public page","Copy the link. Demo portfolio only."],vo:"The portfolio is the story. The showcase is how an audience walks in — a conference, an exhibition, a capstone defense. Open the creek defense. Share it. You get a page with a link."},
+  {id:"21",s:"B",title:"Admin reports dashboard",t:"80s",aud:"Admin or coach",out:"Open reports: usage and standards / competency coverage.",st:"drafted",doc:B,on:["Admin reports (demo admin account)","Usage snapshot — no live roster","Coverage of standards / competencies"],vo:"This is the building-level picture — not a single student's binder. Open Reports. Usage tells you who's actually in Spaces. Coverage tells you which standards or Portrait competencies have evidence behind them."},
+  {id:"22",s:"C",title:"Post evidence",t:"90s",aud:"Student, computer and phone",out:"Post docs, slides, PDF, video, photo, audio.",st:"remaining",on:["Student view of a Topic","One desktop type and one phone type","Refresh of the Fall 2022 posting catalog"],vo:"Script not drafted. Refresh the Fall 2022 posting catalog after Series A/B lock.",notes:"Fall 2022 catalog still has the posting + comment matrix."},
+  {id:"23",s:"C",title:"Comments and tagging",t:"60s",aud:"Student giving feedback",out:"Emoji, text, audio, video comments; tag a collaborator.",st:"remaining",on:["Comment on a demo entry — text + one media comment","Tag a collaborator"],vo:"Script not drafted. Keep it under a minute. 2022 catalog already split emoji / text / audio / video."},
+  {id:"24",s:"C",title:"Binder and portfolio from the student side",t:"80s",aud:"Student preparing a defense",out:"Find work in the Binder; add it to a portfolio with captions.",st:"remaining",on:["Student Binder","Add two pieces to a portfolio with captions","Add a page"],vo:"Script not drafted. Student-facing twin of videos 16 and 17."}
+];
+const FILTERS = [
+  ["all","All 24"],["A","Series A"],["B","Series B"],["C","Series C"],["drafted","Drafted"],["remaining","Remaining"]
+];
+let filter = localStorage.getItem("iw-filter") || "all";
+let selected = localStorage.getItem("iw-selected") || "09";
+function seriesLabel(s){ return s==="A"?"A · AI Design":s==="B"?"B · Portfolios":"C · Students"; }
+function visible(){
+  return V.filter(v => filter==="all" ? true : (filter==="drafted"||filter==="remaining") ? v.st===filter : v.s===filter);
+}
+function renderFilters(){
+  document.getElementById("filters").innerHTML = FILTERS.map(([k,l]) =>
+    `<button class="pill${filter===k?" on":""}" data-f="${k}">${l}</button>`
+  ).join("");
+  document.querySelectorAll("#filters .pill").forEach(b => b.onclick = () => { filter = b.dataset.f; localStorage.setItem("iw-filter", filter); draw(); });
+}
+function renderRows(){
+  document.getElementById("rows").innerHTML = visible().map(v =>
+    `<tr class="row${v.id===selected?" sel":""}" data-id="${v.id}">
+      <td>${v.id}</td>
+      <td>${v.title}</td>
+      <td>${v.t}</td>
+      <td><span class="dot ${v.st==="drafted"?"ok":"warn"}"></span>${v.st==="drafted"?"Drafted":"Remaining"}</td>
+    </tr>`
+  ).join("");
+  document.querySelectorAll("tr.row").forEach(r => r.onclick = () => { selected = r.dataset.id; localStorage.setItem("iw-selected", selected); draw(); });
+}
+function renderDetail(){
+  const v = V.find(x => x.id===selected) || V[8];
+  const doc = v.doc ? `<p><a href="${v.doc}" target="_blank" rel="noopener">Open script doc</a></p>` : `<p class="notes">Series C scripts not drafted yet.</p>`;
+  document.getElementById("detail").innerHTML = `
+    <h2>${v.id} · ${v.title}</h2>
+    <div class="pills">
+      <span class="tag">${seriesLabel(v.s)}</span>
+      <span class="tag">${v.t}</span>
+      <span class="tag">${v.st==="drafted"?"Drafted":"Remaining"}</span>
+    </div>
+    <div class="meta">${v.aud}</div>
+    <p><strong>${v.out}</strong></p>
+    ${doc}
+    <h3>On screen</h3>
+    <ul>${v.on.map(x=>`<li>${x}</li>`).join("")}</ul>
+    <h3>Voiceover</h3>
+    <p class="vo">${v.vo}</p>
+    ${v.notes?`<h3>Shot notes</h3><p class="notes">${v.notes}</p>`:""}
+  `;
+}
+function draw(){ renderFilters(); renderRows(); renderDetail(); }
+draw();
+</script>
+</body>
+</html>
